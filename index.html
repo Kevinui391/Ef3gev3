@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kevin Mini App Total</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #0b0b0b;
+            --card: #1c1c1e;
+            --accent: #2ecc71;
+            --red: #ef4444;
+            --gold: #f1c40f;
+            --gray: #8e8e93;
+            --border: #2c2c2e;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0; padding: 0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* --- ВХОД (РЕГИСТРАЦИЯ) --- */
+        #auth-page {
+            position: fixed; inset: 0; background: #000; z-index: 10000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px;
+        }
+        .auth-card {
+            background: var(--card); border-radius: 30px; padding: 30px; width: 100%; max-width: 320px;
+            text-align: center; border: 1px solid var(--border);
+        }
+        .auth-input {
+            width: 100%; background: #000; border: 1px solid var(--border); padding: 15px;
+            border-radius: 15px; color: #fff; font-size: 18px; margin: 20px 0; text-align: center;
+        }
+        .btn-start {
+            background: var(--accent); color: #000; width: 100%; padding: 15px;
+            border-radius: 15px; font-weight: bold; border: none; font-size: 16px;
+        }
+
+        /* --- ШАПКА --- */
+        .header {
+            padding: 15px; position: sticky; top: 0; background: var(--bg); z-index: 100;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .bal-pill {
+            background: var(--card); border-radius: 16px; padding: 12px 18px;
+            display: flex; align-items: center; border: 1px solid var(--border); font-size: 18px; font-weight: 800;
+        }
+        .bal-pill img { width: 22px; margin-left: 10px; }
+
+        /* --- СЕТКА ИГР (КАК НА ФОТО) --- */
+        .page { display: none; padding: 10px 15px 120px; animation: fadeIn 0.3s; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .games-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+        }
+        .game-item {
+            background: var(--card); border-radius: 26px; overflow: hidden;
+            border: 1px solid var(--border); position: relative; transition: 0.2s;
+        }
+        .game-item:active { transform: scale(0.96); }
+        .game-item img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; }
+        .game-name { padding: 12px; text-align: center; font-size: 12px; color: var(--gray); font-weight: 600; }
+        .new-tag {
+            position: absolute; top: 12px; right: 12px; background: var(--accent);
+            color: #000; font-size: 9px; font-weight: 900; padding: 3px 7px; border-radius: 7px;
+        }
+
+        /* --- ПРОФИЛЬ --- */
+        .profile-top { text-align: center; padding: 20px 0; }
+        .main-avatar {
+            width: 100px; height: 100px; border-radius: 28px; background: #252527;
+            margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;
+            font-size: 45px; border: 2px solid var(--border); position: relative;
+        }
+        .lvl-box {
+            position: absolute; bottom: -8px; right: -8px; background: var(--accent);
+            color: #000; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 10px;
+        }
+        .info-card {
+            background: var(--card); border-radius: 22px; padding: 20px; margin-bottom: 12px;
+            border: 1px solid var(--border); text-align: center;
+        }
+        .action-btn {
+            background: var(--card); border-radius: 18px; padding: 18px; margin-bottom: 10px;
+            display: flex; align-items: center; border: 1px solid var(--border); font-size: 15px;
+        }
+        .action-btn i { margin-right: 15px; font-size: 20px; color: var(--accent); }
+        .adm-btn { background: #450a0a !important; color: #ff8e8e !important; border-color: #7f1d1d !important; display: none; }
+
+        /* --- НАВИГАЦИЯ --- */
+        .navbar {
+            position: fixed; bottom: 0; width: 100%; background: rgba(15, 15, 17, 0.98);
+            backdrop-filter: blur(15px); display: flex; justify-content: space-around;
+            padding: 12px 0 30px; border-top: 1px solid var(--border); z-index: 1000;
+        }
+        .nav-link { text-align: center; color: var(--gray); font-size: 11px; text-decoration: none; }
+        .nav-link.active { color: var(--accent); }
+        .nav-icon { font-size: 22px; margin-bottom: 5px; display: block; }
+
+        /* --- МОДАЛКА СТАВКИ --- */
+        .modal-wrap {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 5000;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-box {
+            background: var(--card); width: 100%; max-width: 340px; padding: 30px;
+            border-radius: 35px; border: 1px solid var(--border); text-align: center;
+        }
+        .bet-input-ui {
+            width: 100%; background: #000; border: 1px solid var(--border); padding: 18px;
+            border-radius: 18px; color: var(--accent); font-size: 28px; font-weight: 800;
+            margin: 20px 0; text-align: center;
+        }
+        .btn-confirm { background: var(--accent); color: #000; width: 100%; padding: 18px; border-radius: 18px; font-weight: 900; border: none; }
+
+        /* --- БАН --- */
+        #ban-overlay {
+            position: fixed; inset: 0; background: #000; z-index: 20000;
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ban-overlay">
+        <h1 style="color: var(--red); font-size: 40px;">BANNED</h1>
+        <p style="color: var(--gray)">Ваш аккаунт заблокирован администратором.</p>
+    </div>
+
+    <div id="auth-page">
+        <div class="auth-card">
+            <h2 style="margin:0">Kevin App</h2>
+            <p style="color:var(--gray); font-size: 13px;">Введите ваш никнейм</p>
+            <input type="text" id="reg-name" class="auth-input" placeholder="Никнейм..." maxlength="12">
+            <button class="btn-start" onclick="registerUser()">ГОТОВО</button>
+        </div>
+    </div>
+
+    <div id="app-content" style="display:none">
+        <div class="header">
+            <div class="bal-pill">
+                <span id="header-bal">0</span> <img src="https://i.ibb.co/b3S0jyB/coin.png">
+            </div>
+        </div>
+
+        <div id="page-games" class="page active">
+            <div class="games-grid" id="grid-render">
+                </div>
+        </div>
+
+        <div id="page-profile" class="page">
+            <div class="profile-top">
+                <div class="main-avatar" id="prof-av">👤<div class="lvl-box" id="prof-lvl">176</div></div>
+                <h2 id="prof-nick" style="margin:5px 0">User</h2>
+                <div class="info-card">
+                    <div style="color:var(--gray); font-size:11px; letter-spacing:1px">БАЛАНС</div>
+                    <div style="font-size:28px; font-weight:900; margin-top:5px;"><span id="prof-bal-val">0</span> 🪙</div>
+                    <div style="font-size:10px; color:#444; margin-top:10px;">EXP: 5018772171 / 5500452000</div>
+                </div>
+            </div>
+            <div class="action-btn" onclick="changeNick()"><span class="icon">📝</span>Изменить имя (10кк)</div>
+            <div class="action-btn" onclick="changeColor()"><span class="icon">🎨</span>Цвет имени (15кк)</div>
+            <div id="adm-row" class="action-btn adm-btn" onclick="openAdminMenu()">👑 КЕВИН: АДМИН-ПАНЕЛЬ</div>
+        </div>
+
+        <div id="page-clans" class="page">
+            <h3 style="text-align:center">Кланы</h3>
+            <div class="info-card">
+                <div style="color:var(--accent); font-size:24px; font-weight:bold;">1 629 000 000 000 🪙</div>
+                <div style="color:var(--gray); font-size:12px;">Призовой фонд</div>
+            </div>
+            <div class="action-btn" style="justify-content:center; color:var(--accent)">+ Создать клан</div>
+        </div>
+    </div>
+
+    <div class="modal-wrap" id="bet-modal">
+        <div class="modal-box">
+            <h3 id="m-game-name" style="margin-top:0">Игра</h3>
+            <p style="color:var(--gray); font-size:12px;">Ставка от 1,000,000 до 70,000,000 LC</p>
+            <input type="number" id="bet-field" class="bet-input-ui" placeholder="0" inputmode="numeric">
+            <button class="btn-confirm" onclick="runGame()">ИГРАТЬ</button>
+            <p onclick="closeModal()" style="margin-top:15px; color:#555; font-size:14px;">Отмена</p>
+        </div>
+    </div>
+
+    <nav class="navbar" id="bottom-nav" style="display:none">
+        <div class="nav-link" onclick="nav('rating')"><span class="nav-icon">📊</span>Топ</div>
+        <div class="nav-link active" id="nav-games" onclick="nav('games')"><span class="nav-icon">🎮</span>Игры</div>
+        <div class="nav-link" id="nav-profile" onclick="nav('profile')"><span class="nav-icon">👤</span>Профиль</div>
+        <div class="nav-link" onclick="nav('clans')"><span class="nav-icon">👥</span>Кланы</div>
+    </nav>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // --- ДАННЫЕ ИГР (ВСЕ ИЗ ФОТО) ---
+        const gamesList = [
+            {n: "Dog Slot", img: "https://i.ibb.co/68fKxL3/dog.png", new: true},
+            {n: "Penalty", img: "https://i.ibb.co/v4yZg8k/ball.png", new: true},
+            {n: "SkyFly", img: "https://i.ibb.co/mS8080f/bomb.png", new: true},
+            {n: "Bonanza 1000", img: "https://i.ibb.co/30mHqW3/candy.png"},
+            {n: "Cosmic Spin", img: "https://i.ibb.co/p3Y2Z0D/crazy.png"},
+            {n: "Lucky Jet", img: "https://i.ibb.co/pXqXzXz/jet.png"},
+            {n: "MineDrop", img: "https://i.ibb.co/0fV8v0y/mine.png"},
+            {n: "Сапёр Макс", img: "https://i.ibb.co/f4pXqXz/sap.png"},
+            {n: "КНБ", img: "https://i.ibb.co/pXqXzXz/knb.png"},
+            {n: "Coinflip", img: "https://i.ibb.co/pXqXzXz/cf.png"},
+            {n: "LuckyMell", img: "https://i.ibb.co/pXqXzXz/mell.png"},
+            {n: "Flipper", img: "https://i.ibb.co/pXqXzXz/flip.png"},
+            {n: "Crash", img: "https://i.ibb.co/pXqXzXz/crash.png"},
+            {n: "Plinko", img: "https://i.ibb.co/pXqXzXz/plinko.png"},
+            {n: "Tower", img: "https://i.ibb.co/pXqXzXz/tower.png"},
+            {n: "Double", img: "https://i.ibb.co/pXqXzXz/double.png"},
+            {n: "Pok Deng", img: "https://i.ibb.co/pXqXzXz/pok.png"},
+            {n: "Blackjack", img: "https://i.ibb.co/pXqXzXz/bj.png"},
+            {n: "HiLo", img: "https://i.ibb.co/pXqXzXz/hilo.png"},
+            {n: "Keno", img: "https://i.ibb.co/pXqXzXz/keno.png"}
+        ];
+
+        // --- СОСТОЯНИЕ АККАУНТА ---
+        let db = JSON.parse(localStorage.getItem('kevin_final_db')) || {
+            user: "",
+            bal: 70800000,
+            color: "#fff",
+            banned: false,
+            lvl: 176
+        };
+
+        let currentActiveGame = "";
+
+        function init() {
+            renderGrid();
+            if(db.user) {
+                startApp();
+            }
+        }
+
+        function registerUser() {
+            const name = document.getElementById('reg-name').value.trim();
+            if(!name) return alert("Введите имя!");
+            if(name.toLowerCase() === 'kevin') return alert("Имя занято!");
+            db.user = name;
+            startApp();
+        }
+
+        function startApp() {
+            document.getElementById('auth-page').style.display = 'none';
+            document.getElementById('app-content').style.display = 'block';
+            document.getElementById('bottom-nav').style.display = 'flex';
+            checkBanStatus();
+            syncUI();
+        }
+
+        function syncUI() {
+            document.getElementById('header-bal').innerText = db.bal.toLocaleString();
+            document.getElementById('prof-bal-val').innerText = db.bal.toLocaleString();
+            document.getElementById('prof-nick').innerText = db.user;
+            document.getElementById('prof-nick').style.color = db.color;
+            document.getElementById('prof-lvl').innerText = db.lvl;
+
+            if(db.user === "Kevin") {
+                document.getElementById('adm-row').style.display = 'flex';
+                document.getElementById('prof-av').innerHTML = '👑<div class="lvl-box">999</div>';
+            }
+            localStorage.setItem('kevin_final_db', JSON.stringify(db));
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('grid-render');
+            container.innerHTML = "";
+            gamesList.forEach(g => {
+                container.innerHTML += `
+                    <div class="game-item" onclick="openBetModal('${g.n}')">
+                        ${g.new ? '<div class="new-tag">NEW</div>' : ''}
+                        <img src="${g.img}" onerror="this.src='https://via.placeholder.com/150/1c1c1e/ffffff?text=${g.n}'">
+                        <div class="game-name">${g.n}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function nav(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.getElementById('page-' + page).classList.add('active');
+            if(page === 'games') document.getElementById('nav-games').classList.add('active');
+            if(page === 'profile') document.getElementById('nav-profile').classList.add('active');
+        }
+
+        function openBetModal(name) {
+            if(db.banned) return;
+            currentActiveGame = name;
+            document.getElementById('m-game-name').innerText = name;
+            document.getElementById('bet-field').value = "";
+            document.getElementById('bet-modal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('bet-modal').style.display = 'none'; }
+
+        function runGame() {
+            const bet = parseInt(document.getElementById('bet-field').value);
+            if(isNaN(bet) || bet < 1000000 || bet > 70000000) return tg.showAlert("Лимит: 1кк - 70кк!");
+            if(db.bal < bet) return tg.showAlert("У вас нет деняг!");
+
+            db.bal -= bet;
+            syncUI();
+            closeModal();
+
+            setTimeout(() => {
+                if(Math.random() > 0.5) {
+                    const win = Math.floor(bet * 1.95);
+                    db.bal += win;
+                    tg.showAlert(`🎉 ПОБЕДА!\n+${win.toLocaleString()} LC`);
+                } else {
+                    tg.showAlert(`💀 ПРОИГРЫШ\nПопробуйте ещё раз!`);
+                }
+                syncUI();
+            }, 500);
+        }
+
+        function changeNick() {
+            if(db.bal < 10000000) return alert("Нужно 10кк");
+            const n = prompt("Новый ник:");
+            if(n) { db.user = n; db.bal -= 10000000; syncUI(); }
+        }
+
+        function changeColor() {
+            if(db.bal < 15000000) return alert("Нужно 15кк");
+            const colors = ['#2ecc71', '#e74c3c', '#f1c40f', '#3498db', '#9b59b6', '#ffffff'];
+            db.color = colors[Math.floor(Math.random()*colors.length)];
+            db.bal -= 15000000; syncUI();
+        }
+
+        function openAdminMenu() {
+            const cmd = prompt("АДМИН-МЕНЮ:\n1. Выдать 500кк\n2. Обнулить баланс\n3. Бан\n4. Изменить уровень");
+            if(cmd === "1") db.bal += 500000000;
+            if(cmd === "2") db.bal = 0;
+            if(cmd === "3") { db.banned = true; checkBanStatus(); }
+            if(cmd === "4") db.lvl = prompt("Новый уровень:");
+            syncUI();
+        }
+
+        function checkBanStatus() {
+            if(db.banned) document.getElementById('ban-overlay').style.display = 'flex';
+        }
+
+        // Налог 20кк каждые 3 часа
+        setInterval(() => {
+            if(db.bal >= 20000000) {
+                db.bal -= 20000000;
+                syncUI();
+            }
+        }, 10800000);
+
+        init();
+    </script>
+</body>
+</html>
